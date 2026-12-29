@@ -62,9 +62,9 @@ CONFIG = {
     # Uvod pred kazdym souborem v ms. Reproduktor zapina zesilovac az kdyz prijde
     # zvuk (digitalni ticho ho nevzbudi) a to chvili trva, proto se do uvodu
     # posila velmi tichy ruzovy sum. 0 = bez uvodu.
-    "LEAD_IN_MS": int(os.environ.get("LEAD_IN_MS", "3000")),
+    "LEAD_IN_MS": int(os.environ.get("LEAD_IN_MS", "1500")),
     # Uroven sumu v uvodu v dBFS (nezavisla na VOLUME)
-    "LEAD_IN_NOISE_DB": float(os.environ.get("LEAD_IN_NOISE_DB", "-10")),
+    "LEAD_IN_NOISE_DB": float(os.environ.get("LEAD_IN_NOISE_DB", "-60")),
     "FFMPEG": os.environ.get("FFMPEG", "ffmpeg"),
     "HTTP_HOST": os.environ.get("HTTP_HOST", "0.0.0.0"),
     "HTTP_PORT": int(os.environ.get("HTTP_PORT", "8080")),
@@ -213,7 +213,9 @@ class Player:
             fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=mono"
             graph = (f"anoisesrc=d={CONFIG['LEAD_IN_MS'] / 1000}:c=pink:a={amplitude:.6f}:r=48000,{fmt}[noise];"
                      f"[0:a]{','.join(filters)},{fmt}[main];"
-                     f"[noise][main]concat=n=2:v=0:a=1,arealtime[out]")
+                     # loudnorm vyda posledni ~3 s (kratky soubor cely) jako jediny ramec, ktery by
+                     # arealtime pustil naraz, proto se pred nim deli na 20 ms (960 vzorku)
+                     f"[noise][main]concat=n=2:v=0:a=1,asetnsamples=n=960:p=0,arealtime[out]")
             cmd += ["-i", str(wav), "-filter_complex", graph, "-map", "[out]"]
         else:
             cmd += [
