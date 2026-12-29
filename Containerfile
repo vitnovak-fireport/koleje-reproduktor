@@ -19,7 +19,6 @@ RUN useradd --system --no-create-home --shell /usr/sbin/nologin reproduktor
 
 WORKDIR /app
 COPY reproduktor.py .
-COPY sounds-specific/ ./sounds-specific/
 
 ENV PYTHONUNBUFFERED=1 \
     SOUNDS_DIR=/sounds     SPECIFIC_SOUNDS_DIR=/sounds-specific \
